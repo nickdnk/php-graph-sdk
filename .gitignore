@@ -1,3 +1,6 @@
 vendor/
 composer.lock
 tests/FacebookTestCredentials.php
+.idea/
+.DS_Store
+.phpunit.result.cache

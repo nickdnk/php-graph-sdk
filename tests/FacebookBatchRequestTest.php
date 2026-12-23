@@ -100,13 +100,13 @@ class FacebookBatchRequestTest extends BaseTestCase
     public function testAddingRequestsWillBeFormattedInAnArrayProperly()
     {
         $requests = [
-            null => new FacebookRequest(null, null, 'GET', '/foo'),
+            '' => new FacebookRequest(null, null, 'GET', '/foo'),
             'my-second-request' => new FacebookRequest(null, null, 'POST', '/bar', ['foo' => 'bar']),
             'my-third-request' => new FacebookRequest(null, null, 'DELETE', '/baz')
         ];
 
         $batchRequest = $this->createBatchRequest();
-        $batchRequest->add($requests[null]);
+        $batchRequest->add($requests['']);
         $batchRequest->add($requests['my-second-request'], 'my-second-request');
         $batchRequest->add($requests['my-third-request'], 'my-third-request');
 

@@ -20,7 +20,7 @@ composer require nickdnk/graph-sdk
 By default, the request will be made via a `Facebook\HttpClients\FacebookHttpClientInterface`. The default
 implementation depends on the available PHP extension/packages. In order of priority:
 
-1. Package `guzzlehttp/guzzle` (v6 and v7 only): `Facebook\HttpClients\FacebookGuzzleHttpClient`
+1. Package `guzzlehttp/guzzle` (v6, v7, v8): `Facebook\HttpClients\FacebookGuzzleHttpClient`
 2. ext-curl: `Facebook\HttpClients\FacebookCurlHttpClient`
 3. Fallback: `Facebook\HttpClients\FacebookStreamHttpClient`
 

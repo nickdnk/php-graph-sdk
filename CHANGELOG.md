@@ -2,6 +2,10 @@
 
 ## 8.x (UNOFFICIAL)
 
+- 8.0.2
+    - Added support for Guzzle 8.
+    - Fixed PHP 8.5 deprecation in `FacebookStream`.
+
 - 8.0.1
     - Removed pinned [DigiCert High Assurance EV Root CA](https://knowledge.digicert.com/general-information/digicert-trusted-root-authority-certificates).
 OS-supplied CA is now used by default.

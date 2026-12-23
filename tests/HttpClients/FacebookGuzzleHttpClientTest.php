@@ -28,10 +28,18 @@ namespace Facebook\Tests\HttpClients;
 use Facebook\Exceptions\FacebookSDKException;
 use Facebook\Http\GraphRawResponse;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
 use Mockery as m;
+use Facebook\FacebookApp;
+use Facebook\FacebookClient;
+use Facebook\FacebookRequest;
 use Facebook\HttpClients\FacebookGuzzleHttpClient;
 use GuzzleHttp\Exception\RequestException;
 
@@ -116,5 +124,53 @@ class FacebookGuzzleHttpClientTest extends AbstractTestHttpClient
             ->andThrow(new RequestException('Foo', $request));
 
         $this->guzzleClient->send('http://foo.com/', 'GET', 'foo_body', [], 60);
+    }
+
+    /**
+     * Sends through a real Guzzle client, so Guzzle validates the options and headers the SDK builds.
+     */
+    private function sendThroughGuzzle(Response|GuzzleException $answer, array &$history): GraphRawResponse
+    {
+        $stack = HandlerStack::create(new MockHandler([$answer]));
+        $stack->push(Middleware::history($history));
+
+        $request = new FacebookRequest(new FacebookApp('123', 'foo_secret'), 'foo_token', 'POST', '/me', ['foo' => 'bar'], 'foo_etag');
+        list($url, $method, $headers, $body) = (new FacebookClient())->prepareRequestMessage($request);
+
+        return (new FacebookGuzzleHttpClient(new Client(['handler' => $stack])))->send($url, $method, $body, $headers, 60);
+    }
+
+    public function testSendsAPreparedRequestThroughGuzzle()
+    {
+        $history = [];
+        $response = $this->sendThroughGuzzle(new Response(200, ['Content-Type' => 'application/json'], '{"id":"1"}'), $history);
+
+        $this->assertSame(200, $response->getHttpResponseCode());
+        $this->assertSame('{"id":"1"}', $response->getBody());
+
+        $sent = $history[0]['request'];
+        $this->assertSame('POST', $sent->getMethod());
+        $this->assertSame('foo_etag', $sent->getHeaderLine('If-None-Match'));
+        $this->assertSame('application/x-www-form-urlencoded', $sent->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('foo=bar', (string)$sent->getBody());
+        $this->assertSame(60, $history[0]['options']['timeout']);
+    }
+
+    public function testReturnsGraphErrorResponsesInsteadOfThrowing()
+    {
+        $history = [];
+        $response = $this->sendThroughGuzzle(new Response(400, ['Content-Type' => 'application/json'], '{"error":{}}'), $history);
+
+        $this->assertSame(400, $response->getHttpResponseCode());
+        $this->assertSame('{"error":{}}', $response->getBody());
+    }
+
+    public function testConvertsConnectionFailures()
+    {
+        $this->expectException(FacebookSDKException::class);
+        $this->expectExceptionMessage('Connection refused');
+
+        $history = [];
+        $this->sendThroughGuzzle(new ConnectException('Connection refused', new Request('POST', 'http://foo.com')), $history);
     }
 }

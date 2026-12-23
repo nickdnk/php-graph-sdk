@@ -70,8 +70,17 @@ class FacebookStream
      */
     public function fileGetContents(string $url): string|false
     {
-        $rawResponse = file_get_contents($url, false, $this->stream);
-        $this->responseHeaders = $http_response_header ?: [];
+        $this->responseHeaders = [];
+
+        $handle = fopen($url, 'r', false, $this->stream);
+        if ($handle === false) {
+            return false;
+        }
+
+        // The HTTP wrapper exposes the response header lines as wrapper_data.
+        $this->responseHeaders = stream_get_meta_data($handle)['wrapper_data'] ?? [];
+        $rawResponse = stream_get_contents($handle);
+        fclose($handle);
 
         return $rawResponse;
     }
